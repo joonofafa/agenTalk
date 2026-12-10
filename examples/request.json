@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "message-id": "550e8400-e29b-41d4-a716-446655440000",
+  "type": "request",
+  "from": "planner@agents.example",
+  "to": ["executor@agents.example"],
+  "cc": ["auditor@agents.example"],
+  "timestamp": "2026-12-10T12:00:00Z",
+  "expires": "2026-12-10T12:05:00Z",
+  "conversation-id": "550e8400-e29b-41d4-a716-446655440000",
+  "content-type": "application/json",
+  "priority": "high",
+  "signature": {
+    "algorithm": "ed25519",
+    "key-id": "planner-2026",
+    "value": "c2lnbmF0dXJlLWJ5dGVzLWJhc2U2NA=="
+  },
+  "body": {
+    "action": "summarize",
+    "input": "a long document to summarize ..."
+  }
+}

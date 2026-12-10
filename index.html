@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agenTalk Protocol v1.0</title>
+<style>
+  :root {
+    --bg: #fbfbf9;
+    --panel: #ffffff;
+    --ink: #1c1b1a;
+    --muted: #6b6a66;
+    --line: #e7e5e0;
+    --accent: #2f6f5f;
+    --accent-soft: #eaf3f0;
+    --code-bg: #1d2321;
+    --code-ink: #e4e8e6;
+    --temp: #8a6d00;
+    --perm: #9a3b36;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", "Pretendard", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px 96px; }
+  header {
+    padding: 72px 0 40px; border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 14px;
+  }
+  h1 { font-size: 46px; line-height: 1.05; margin: 0 0 16px; letter-spacing: -.02em; }
+  .lede { font-size: 18px; color: var(--muted); max-width: 640px; margin: 0; }
+  .version-pill {
+    display: inline-block; margin-top: 22px; padding: 4px 12px;
+    font-family: var(--mono); font-size: 12px; color: var(--accent);
+    background: var(--accent-soft); border-radius: 100px;
+  }
+  section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+  h2 {
+    font-size: 13px; font-family: var(--mono); letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 24px;
+  }
+  h2 .n { color: var(--accent); margin-right: 10px; }
+  p { margin: 0 0 16px; }
+  p.note { color: var(--muted); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  td code, p code, li code { font-family: var(--mono); font-size: 13px; background: #f0efea; padding: 1px 6px; border-radius: 5px; }
+  .req { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .opt { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .types div { background: var(--panel); padding: 18px 20px; }
+  .types .k { font-family: var(--mono); font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+  .types .v { font-size: 14px; color: var(--muted); }
+  .codes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .codes h3 { font-size: 13px; margin: 0 0 12px; }
+  .codes.temp h3 { color: var(--temp); }
+  .codes.perm h3 { color: var(--perm); }
+  .code-row { display: flex; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .code-row b { font-family: var(--mono); min-width: 40px; }
+  .codes.temp .code-row b { color: var(--temp); }
+  .codes.perm .code-row b { color: var(--perm); }
+  .tabs { display: flex; gap: 6px; margin-bottom: -1px; flex-wrap: wrap; }
+  .tab {
+    font-family: var(--mono); font-size: 13px; padding: 9px 16px; cursor: pointer;
+    background: transparent; border: 1px solid transparent; border-bottom: none;
+    color: var(--muted); border-radius: 8px 8px 0 0;
+  }
+  .tab[aria-selected="true"] { color: var(--accent); background: var(--code-bg); }
+  pre {
+    margin: 0; background: var(--code-bg); color: var(--code-ink);
+    padding: 22px 24px; border-radius: 0 12px 12px 12px; overflow-x: auto;
+    font-family: var(--mono); font-size: 13px; line-height: 1.7;
+  }
+  .panel[hidden] { display: none; }
+  .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .demo-label { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  #demo-input {
+    width: 100%; height: 230px; resize: vertical; font-family: var(--mono); font-size: 12.5px;
+    line-height: 1.6; color: var(--code-ink); background: var(--code-bg); border: none;
+    border-radius: 12px; padding: 18px 20px;
+  }
+  #demo-go {
+    margin-top: 12px; font-family: var(--mono); font-size: 13px; cursor: pointer;
+    color: #fff; background: var(--accent); border: none; padding: 10px 22px; border-radius: 8px;
+  }
+  #demo-go:hover { background: #255a4c; }
+  .demo-reply {
+    height: 230px; margin: 0; white-space: pre-wrap; border-radius: 12px;
+    border-left: 4px solid var(--line);
+  }
+  .demo-reply.ok { border-left-color: var(--accent); }
+  .demo-reply.bad { border-left-color: var(--perm); }
+  @media (max-width: 680px) { .demo { grid-template-columns: 1fr; } }
+  .k-json { color: #9fd0c0; }
+  .s-json { color: #d8b97a; }
+  .n-json { color: #c99fe0; }
+  footer { padding: 40px 0 0; color: var(--muted); font-size: 14px; }
+  footer code { background: #f0efea; }
+  @media (max-width: 680px) {
+    h1 { font-size: 34px; }
+    .types, .codes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Agent-to-Agent Messaging</p>
+    <h1>agenTalk</h1>
+    <p class="lede">A JSON message-exchange protocol for conversation between agents.
+      Addressing and correlation are grounded in email (SMTP); delivery assumes an
+      asynchronous message queue.</p>
+    <span class="version-pill">Specification v1.0</span>
+  </header>
+
+  <section>
+    <h2><span class="n">01</span>Principles</h2>
+    <p>Every message is a single JSON object. The default encoding is UTF-8; a different
+      code page is stated with <code>code-page</code>. Each message carries a globally
+      unique <code>message-id</code> so a receiver can discard duplicates under
+      at-least-once delivery. A sender <code>signature</code> is optional and, when
+      present, lets a receiver reject forged or spoofed messages.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">02</span>Envelope</h2>
+    <table>
+      <thead><tr><th>Key</th><th>Req</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>version</code></td><td class="req">yes</td><td>Protocol version. This spec is <code>"1.0"</code>.</td></tr>
+        <tr><td><code>message-id</code></td><td class="req">yes</td><td>Globally unique key. UUID v4 recommended. Basis for deduplication.</td></tr>
+        <tr><td><code>type</code></td><td class="req">yes</td><td>Message type. See section 03.</td></tr>
+        <tr><td><code>from</code></td><td class="req">yes</td><td>Sender address, SMTP form (<code>agent@domain</code>).</td></tr>
+        <tr><td><code>to</code></td><td class="req">yes</td><td>Array of recipient addresses.</td></tr>
+        <tr><td><code>cc</code></td><td class="opt">no</td><td>Array of carbon-copy recipients.</td></tr>
+        <tr><td><code>timestamp</code></td><td class="req">yes</td><td>Creation time, ISO 8601 UTC.</td></tr>
+        <tr><td><code>expires</code></td><td class="opt">no</td><td>Expiry time; a message past it may be discarded.</td></tr>
+        <tr><td><code>in-reply-to</code></td><td class="opt">no</td><td><code>message-id</code> of the message being answered.</td></tr>
+        <tr><td><code>conversation-id</code></td><td class="opt">no</td><td>Thread identifier; reuse the first message's id.</td></tr>
+        <tr><td><code>code-page</code></td><td class="opt">no</td><td>State only when not UTF-8 (e.g. <code>"EUC-KR"</code>).</td></tr>
+        <tr><td><code>content-type</code></td><td class="req">yes</td><td>How to interpret <code>body</code>.</td></tr>
+        <tr><td><code>priority</code></td><td class="opt">no</td><td><code>low</code> / <code>normal</code> / <code>high</code>.</td></tr>
+        <tr><td><code>signature</code></td><td class="opt">no</td><td>Sender signature object. See section 05.</td></tr>
+        <tr><td><code>body</code></td><td class="opt">cond</td><td>Payload. Used by every type except <code>ack</code>.</td></tr>
+        <tr><td><code>attachments</code></td><td class="opt">no</td><td>Array of attachments. See section 04.</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Unknown keys are ignored by the receiver (forward compatibility).</p>
+  </section>
+
+  <section>
+    <h2><span class="n">03</span>Message Types</h2>
+    <div class="types">
+      <div><div class="k">request</div><div class="v">A request expecting a response.</div></div>
+      <div><div class="k">response</div><div class="v">A response to a request. <code>in-reply-to</code> required.</div></div>
+      <div><div class="k">notification</div><div class="v">A one-way notice expecting no response.</div></div>
+      <div><div class="k">ack</div><div class="v">Confirmation of successful receipt.</div></div>
+      <div><div class="k">reject</div><div class="v">Receipt refused. Carries a reason code.</div></div>
+      <div><div class="k">error</div><div class="v">Accepted but failed during processing.</div></div>
+    </div>
+    <p class="note" style="margin-top:20px"><b>reject vs error:</b> reject means the message was
+      not accepted (bad address, policy, size); error means it was accepted but failed while
+      being processed.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">04</span>Attachments</h2>
+    <p>An array of objects. Small files go inline as Base64 (<code>encoding: "base64"</code>,
+      <code>data</code>); large files are referenced by URL (<code>encoding: "url"</code>,
+      <code>url</code>). Each attachment carries <code>filename</code>,
+      <code>media-type</code>, <code>size</code>, and a <code>sha256</code> the receiver
+      checks against the fetched bytes.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">05</span>Signature <span class="opt" style="text-transform:none;letter-spacing:0">(optional)</span></h2>
+    <p>Guards the envelope and body against tampering and the sender against spoofing. The
+      object holds <code>algorithm</code> (e.g. <code>ed25519</code>), <code>key-id</code>,
+      and a Base64 <code>value</code>. The signing target is the canonicalized JSON of the
+      whole message excluding <code>signature</code>; the exact rule is fixed in v1.1
+      (RFC 8785 is the proposed candidate). A present-but-invalid signature is rejected
+      with code <code>554</code>.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">06</span>Reason Codes</h2>
+    <p class="note">Following SMTP: 4xx is temporary and may be retried, 5xx is permanent.</p>
+    <div class="codes-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:20px">
+      <div class="codes temp">
+        <h3>Temporary (4xx) — retry possible</h3>
+        <div class="code-row"><b>421</b><span>Recipient temporarily unavailable.</span></div>
+        <div class="code-row"><b>450</b><span>Receive queue full or rate limited.</span></div>
+        <div class="code-row"><b>451</b><span>Temporary error during processing.</span></div>
+        <div class="code-row"><b>452</b><span>Insufficient storage.</span></div>
+      </div>
+      <div class="codes perm">
+        <h3>Permanent (5xx) — retry pointless</h3>
+        <div class="code-row"><b>550</b><span>Unknown recipient.</span></div>
+        <div class="code-row"><b>551</b><span>Refused by policy (blocked sender).</span></div>
+        <div class="code-row"><b>552</b><span>Message or attachment too large.</span></div>
+        <div class="code-row"><b>553</b><span>Malformed address.</span></div>
+        <div class="code-row"><b>554</b><span>Signature failed or security refusal.</span></div>
+        <div class="code-row"><b>555</b><span>Unsupported content-type or version.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">07</span>Examples</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-panel="ex-req">request</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="ex-att">attachment</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="ex-rej">reject</button>
+    </div>
+    <div class="panel" id="ex-req"><pre>{
+  <span class="k-json">"version"</span>: <span class="s-json">"1.0"</span>,
+  <span class="k-json">"message-id"</span>: <span class="s-json">"550e8400-e29b-41d4-a716-446655440000"</span>,
+  <span class="k-json">"type"</span>: <span class="s-json">"request"</span>,
+  <span class="k-json">"from"</span>: <span class="s-json">"planner@agents.example"</span>,
+  <span class="k-json">"to"</span>: [<span class="s-json">"executor@agents.example"</span>],
+  <span class="k-json">"timestamp"</span>: <span class="s-json">"2026-12-10T12:00:00Z"</span>,
+  <span class="k-json">"expires"</span>: <span class="s-json">"2026-12-10T12:05:00Z"</span>,
+  <span class="k-json">"content-type"</span>: <span class="s-json">"application/json"</span>,
+  <span class="k-json">"priority"</span>: <span class="s-json">"high"</span>,
+  <span class="k-json">"signature"</span>: {
+    <span class="k-json">"algorithm"</span>: <span class="s-json">"ed25519"</span>,
+    <span class="k-json">"key-id"</span>: <span class="s-json">"planner-2026"</span>,
+    <span class="k-json">"value"</span>: <span class="s-json">"c2lnbmF0dXJlLWJ5dGVzLWJhc2U2NA=="</span>
+  },
+  <span class="k-json">"body"</span>: { <span class="k-json">"action"</span>: <span class="s-json">"summarize"</span>, <span class="k-json">"input"</span>: <span class="s-json">"a long document ..."</span> }
+}</pre></div>
+    <div class="panel" id="ex-att" hidden><pre>{
+  <span class="k-json">"version"</span>: <span class="s-json">"1.0"</span>,
+  <span class="k-json">"message-id"</span>: <span class="s-json">"7c9e6679-7425-40de-944b-e07fc1f90ae7"</span>,
+  <span class="k-json">"type"</span>: <span class="s-json">"notification"</span>,
+  <span class="k-json">"from"</span>: <span class="s-json">"scanner@agents.example"</span>,
+  <span class="k-json">"to"</span>: [<span class="s-json">"archive@agents.example"</span>],
+  <span class="k-json">"timestamp"</span>: <span class="s-json">"2026-12-10T12:03:00Z"</span>,
+  <span class="k-json">"content-type"</span>: <span class="s-json">"text/plain"</span>,
+  <span class="k-json">"body"</span>: <span class="s-json">"Two scan results attached."</span>,
+  <span class="k-json">"attachments"</span>: [
+    {
+      <span class="k-json">"filename"</span>: <span class="s-json">"report.pdf"</span>,
+      <span class="k-json">"media-type"</span>: <span class="s-json">"application/pdf"</span>,
+      <span class="k-json">"size"</span>: <span class="n-json">48213</span>,
+      <span class="k-json">"sha256"</span>: <span class="s-json">"e3b0c442...b7852b855"</span>,
+      <span class="k-json">"encoding"</span>: <span class="s-json">"url"</span>,
+      <span class="k-json">"url"</span>: <span class="s-json">"https://files.agents.example/report.pdf"</span>
+    },
+    {
+      <span class="k-json">"filename"</span>: <span class="s-json">"note.txt"</span>,
+      <span class="k-json">"media-type"</span>: <span class="s-json">"text/plain"</span>,
+      <span class="k-json">"size"</span>: <span class="n-json">11</span>,
+      <span class="k-json">"sha256"</span>: <span class="s-json">"2c26b46b...266e7ae"</span>,
+      <span class="k-json">"encoding"</span>: <span class="s-json">"base64"</span>,
+      <span class="k-json">"data"</span>: <span class="s-json">"aGVsbG8gd29ybGQ="</span>
+    }
+  ]
+}</pre></div>
+    <div class="panel" id="ex-rej" hidden><pre>{
+  <span class="k-json">"version"</span>: <span class="s-json">"1.0"</span>,
+  <span class="k-json">"message-id"</span>: <span class="s-json">"f47ac10b-58cc-4372-a567-0e02b2c3d479"</span>,
+  <span class="k-json">"type"</span>: <span class="s-json">"reject"</span>,
+  <span class="k-json">"from"</span>: <span class="s-json">"executor@agents.example"</span>,
+  <span class="k-json">"to"</span>: [<span class="s-json">"planner@agents.example"</span>],
+  <span class="k-json">"timestamp"</span>: <span class="s-json">"2026-12-10T12:00:01Z"</span>,
+  <span class="k-json">"in-reply-to"</span>: <span class="s-json">"550e8400-e29b-41d4-a716-446655440000"</span>,
+  <span class="k-json">"content-type"</span>: <span class="s-json">"application/json"</span>,
+  <span class="k-json">"body"</span>: {
+    <span class="k-json">"reason"</span>: { <span class="k-json">"code"</span>: <span class="n-json">450</span>, <span class="k-json">"text"</span>: <span class="s-json">"receive queue full, retry later"</span> }
+  }
+}</pre></div>
+  </section>
+
+  <section>
+    <h2><span class="n">08</span>Live Demo</h2>
+    <p class="note">Edit the request, then send it. The receiving agent validates it against
+      the rules in section 02 and answers with an <code>ack</code> or a <code>reject</code>.
+      Try deleting <code>to</code>, breaking <code>from</code>, or changing
+      <code>version</code>.</p>
+    <div class="demo">
+      <div class="demo-send">
+        <div class="demo-label">planner@agents.example &rarr; executor@agents.example</div>
+        <textarea id="demo-input" spellcheck="false">{
+  "version": "1.0",
+  "message-id": "550e8400-e29b-41d4-a716-446655440000",
+  "type": "request",
+  "from": "planner@agents.example",
+  "to": ["executor@agents.example"],
+  "timestamp": "2026-12-10T12:00:00Z",
+  "content-type": "application/json",
+  "body": { "action": "summarize" }
+}</textarea>
+        <button id="demo-go">Send</button>
+      </div>
+      <div class="demo-recv">
+        <div class="demo-label">executor replies</div>
+        <pre id="demo-output" class="demo-reply">Press Send to see the reply.</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>agenTalk v1.0 — full specification in <code>SPEC.md</code>, runnable examples in
+      <code>examples/</code>. Open protocol.</p>
+  </footer>
+
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var tabs = tab.parentElement.querySelectorAll('.tab');
+      tabs.forEach(function (t) {
+        t.setAttribute('aria-selected', 'false');
+        document.getElementById(t.dataset.panel).hidden = true;
+      });
+      tab.setAttribute('aria-selected', 'true');
+      document.getElementById(tab.dataset.panel).hidden = false;
+    });
+  });
+
+  // Lightweight receiver: mirrors the required-field and format rules of section 02.
+  var ADDR = /^[^@\s]+@[^@\s]+$/;
+  var TYPES = ["request", "response", "notification", "ack", "reject", "error"];
+  var REQUIRED = ["version", "message-id", "type", "from", "to", "timestamp", "content-type"];
+
+  function receive(raw) {
+    var m;
+    try { m = JSON.parse(raw); }
+    catch (e) { return { code: 451, text: "malformed JSON: " + e.message }; }
+    for (var i = 0; i < REQUIRED.length; i++) {
+      if (!(REQUIRED[i] in m)) return { code: 553, text: "missing required field: " + REQUIRED[i] };
+    }
+    if (m.version !== "1.0") return { code: 555, text: "unsupported protocol version: " + m.version };
+    if (TYPES.indexOf(m.type) === -1) return { code: 555, text: "unknown type: " + m.type };
+    if (typeof m.from !== "string" || !ADDR.test(m.from)) return { code: 553, text: "malformed sender address" };
+    if (!Array.isArray(m.to) || m.to.length === 0) return { code: 550, text: "no recipient" };
+    for (var j = 0; j < m.to.length; j++) {
+      if (!ADDR.test(m.to[j])) return { code: 553, text: "malformed recipient address: " + m.to[j] };
+    }
+    return null; // accepted
+  }
+
+  function reply(message, result) {
+    var base = {
+      "version": "1.0",
+      "message-id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "from": "executor@agents.example",
+      "to": [message && message.from ? message.from : "planner@agents.example"],
+      "timestamp": new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+      "in-reply-to": message && message["message-id"] ? message["message-id"] : "unknown",
+      "content-type": "application/json"
+    };
+    if (result) { base.type = "reject"; base.body = { reason: result }; }
+    else { base.type = "ack"; }
+    return base;
+  }
+
+  document.getElementById("demo-go").addEventListener("click", function () {
+    var raw = document.getElementById("demo-input").value;
+    var out = document.getElementById("demo-output");
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) {}
+    var result = receive(raw);
+    out.textContent = JSON.stringify(reply(parsed, result), null, 2);
+    out.className = "demo-reply " + (result ? "bad" : "ok");
+  });
+</script>
+</body>
+</html>

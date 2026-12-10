@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentalk.dev/schema/v1.0/agentalk.schema.json",
+  "title": "agenTalk message v1.0",
+  "type": "object",
+  "required": ["version", "message-id", "type", "from", "to", "timestamp", "content-type"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "type": "string", "const": "1.0" },
+    "message-id": { "type": "string", "minLength": 1 },
+    "type": {
+      "type": "string",
+      "enum": ["request", "response", "notification", "ack", "reject", "error"]
+    },
+    "from": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$" },
+    "to": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$" }
+    },
+    "cc": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$" }
+    },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "expires": { "type": "string", "format": "date-time" },
+    "in-reply-to": { "type": "string", "minLength": 1 },
+    "conversation-id": { "type": "string", "minLength": 1 },
+    "code-page": { "type": "string", "minLength": 1 },
+    "content-type": { "type": "string", "minLength": 1 },
+    "priority": { "type": "string", "enum": ["low", "normal", "high"] },
+    "signature": {
+      "type": "object",
+      "required": ["algorithm", "key-id", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": { "type": "string", "minLength": 1 },
+        "key-id": { "type": "string", "minLength": 1 },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    },
+    "body": {},
+    "attachments": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/attachment" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "enum": ["response", "ack", "reject", "error"] } } },
+      "then": { "required": ["in-reply-to"] }
+    }
+  ],
+  "$defs": {
+    "attachment": {
+      "type": "object",
+      "required": ["filename", "media-type", "size", "sha256", "encoding"],
+      "additionalProperties": false,
+      "properties": {
+        "filename": { "type": "string", "minLength": 1 },
+        "media-type": { "type": "string", "minLength": 1 },
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "encoding": { "type": "string", "enum": ["base64", "url"] },
+        "data": { "type": "string" },
+        "url": { "type": "string", "format": "uri" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "encoding": { "const": "base64" } } },
+          "then": { "required": ["data"] }
+        },
+        {
+          "if": { "properties": { "encoding": { "const": "url" } } },
+          "then": { "required": ["url"] }
+        }
+      ]
+    },
+    "reason": {
+      "type": "object",
+      "required": ["code", "text"],
+      "properties": {
+        "code": { "type": "integer", "enum": [421, 450, 451, 452, 550, 551, 552, 553, 554, 555] },
+        "text": { "type": "string" }
+      }
+    }
+  }
+}

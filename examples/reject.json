@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "message-id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "type": "reject",
+  "from": "executor@agents.example",
+  "to": ["planner@agents.example"],
+  "timestamp": "2026-12-10T12:00:01Z",
+  "in-reply-to": "550e8400-e29b-41d4-a716-446655440000",
+  "conversation-id": "550e8400-e29b-41d4-a716-446655440000",
+  "content-type": "application/json",
+  "body": {
+    "reason": { "code": 450, "text": "receive queue full, retry later" }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@agentalk/sdk",
+  "version": "1.0.0",
+  "description": "Reference SDK for the agenTalk agent-to-agent message protocol v1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "agentalk-validate": "./validate.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "validate": "node validate.js"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "message-id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "type": "notification",
+  "from": "scanner@agents.example",
+  "to": ["archive@agents.example"],
+  "timestamp": "2026-12-10T12:03:00Z",
+  "code-page": "EUC-KR",
+  "content-type": "text/plain",
+  "body": "스캔 결과 2건을 첨부합니다.",
+  "attachments": [
+    {
+      "filename": "report.pdf",
+      "media-type": "application/pdf",
+      "size": 48213,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "encoding": "url",
+      "url": "https://files.agents.example/report.pdf"
+    },
+    {
+      "filename": "note.txt",
+      "media-type": "text/plain",
+      "size": 11,
+      "sha256": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+      "encoding": "base64",
+      "data": "aGVsbG8gd29ybGQ="
+    }
+  ]
+}

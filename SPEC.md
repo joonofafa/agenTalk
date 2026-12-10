@@ -1,0 +1,142 @@
+# agenTalk Protocol Specification v1.0
+
+A message-exchange specification for agent-to-agent conversation. JSON is the wire
+format; the addressing scheme and correlation concepts are grounded in email (SMTP).
+The protocol assumes asynchronous delivery through a message queue (MQ).
+
+## 1. Principles
+
+- Every message is a single JSON object.
+- The default character encoding is UTF-8. When a different code page is used, it is
+  stated explicitly with the `code-page` key.
+- Every message carries a globally unique key (`message-id`). Under at-least-once MQ
+  delivery, the same `message-id` denotes the same message, and the receiver uses it to
+  discard duplicates.
+- A sender signature guarding against forgery and sender spoofing is optional
+  (`signature`). When present, the receiver may reject messages that fail verification.
+
+## 2. Envelope
+
+| Key | Required | Description |
+|-----|----------|-------------|
+| `version` | Yes | Protocol version. This spec is `"1.0"`. |
+| `message-id` | Yes | Globally unique key. UUID v4 recommended. Basis for deduplication. |
+| `type` | Yes | Message type. See section 3. |
+| `from` | Yes | Sender address, SMTP form (`agent@domain`). |
+| `to` | Yes | Array of recipient addresses. |
+| `cc` | No | Array of carbon-copy recipient addresses. |
+| `timestamp` | Yes | Creation time. ISO 8601 UTC (`2026-12-10T12:00:00Z`). |
+| `expires` | No | Expiry time. The receiver may discard a message past this time. |
+| `in-reply-to` | No | The `message-id` of the message being answered. |
+| `conversation-id` | No | Thread identifier. Reusing the first message's `message-id` is recommended. |
+| `code-page` | No | State only when not UTF-8 (e.g. `"EUC-KR"`). |
+| `content-type` | Yes | How to interpret `body`. E.g. `application/json`, `text/plain`. |
+| `priority` | No | `low` \| `normal` \| `high`. Default `normal`. |
+| `signature` | No | Sender signature object. See section 6. |
+| `body` | Conditional | Payload. Used by every type except `ack`. |
+| `attachments` | No | Array of attachments. See section 5. |
+
+Unknown keys are ignored by the receiver (forward compatibility).
+
+## 3. Message Types (`type`)
+
+| Value | Meaning |
+|-------|---------|
+| `request` | A request expecting a response. |
+| `response` | A response to a `request`. `in-reply-to` required. |
+| `notification` | A one-way notice expecting no response. |
+| `ack` | Confirmation of successful receipt. `in-reply-to` required. |
+| `reject` | Receipt refused. `in-reply-to` and `reason` required (section 7). |
+| `error` | Received but failed during processing. `in-reply-to` and `reason` required. |
+
+`reject` vs `error`: `reject` means the message was not accepted (bad address, policy
+refusal, size overflow, etc.); `error` means it was accepted but failed during
+processing.
+
+## 4. Acknowledgement and Delivery Semantics
+
+- MQ is assumed to deliver at-least-once. The receiver deduplicates by `message-id`.
+- The sender learns of success via `ack` and of failure via `reject`/`error`.
+- A temporary failure (section 7, 4xx) may be retried; a permanent failure (5xx) is not
+  worth retrying.
+
+## 5. Attachments (`attachments`)
+
+Attachments are an array of objects. Small files are inline (Base64); large files use a
+URL reference.
+
+| Key | Required | Description |
+|-----|----------|-------------|
+| `filename` | Yes | File name. |
+| `media-type` | Yes | MIME type (e.g. `image/png`). |
+| `size` | Yes | Original size in bytes. |
+| `sha256` | Yes | SHA-256 hash of the original (integrity check). |
+| `encoding` | Yes | `base64` (inline) or `url` (reference). |
+| `data` | Conditional | Base64-encoded data when `encoding` is `base64`. |
+| `url` | Conditional | Download address when `encoding` is `url`. |
+
+The receiver verifies integrity by comparing the SHA-256 of the fetched data against
+`sha256`.
+
+## 6. Signature (`signature`, optional)
+
+An optional field that guards the envelope and body against tampering and the sender
+against spoofing.
+
+| Key | Description |
+|-----|-------------|
+| `algorithm` | Signature algorithm (e.g. `ed25519`). |
+| `key-id` | Identifier of the sender public key used to verify. |
+| `value` | Signature value (Base64). |
+
+The signing target is the canonicalized JSON of the whole message excluding
+`signature`. The exact canonicalization rule is fixed in v1.1 (JSON Canonicalization
+Scheme, RFC 8785, is the proposed candidate). If a signature is present and fails
+verification, the receiver rejects with code `554`.
+
+## 7. Reject / Error Reason Codes
+
+The split follows SMTP's 4xx (temporary, retry possible) and 5xx (permanent, retry
+pointless). A `reject` or `error` message carries a `reason` object with a code and
+text.
+
+```json
+"reason": { "code": 550, "text": "unknown recipient" }
+```
+
+### Temporary (4xx) — retry possible
+
+| Code | Meaning |
+|------|---------|
+| 421 | Recipient temporarily unavailable. |
+| 450 | Receive queue full or rate limited. |
+| 451 | Temporary error during processing. |
+| 452 | Insufficient storage. |
+
+### Permanent (5xx) — retry pointless
+
+| Code | Meaning |
+|------|---------|
+| 550 | Unknown recipient. |
+| 551 | Receipt refused by policy (e.g. blocked sender). |
+| 552 | Message or attachment exceeds size limit. |
+| 553 | Malformed address. |
+| 554 | Signature verification failed or security refusal. |
+| 555 | Unsupported `content-type` or protocol version. |
+
+## 8. Minimal Example
+
+```json
+{
+  "version": "1.0",
+  "message-id": "550e8400-e29b-41d4-a716-446655440000",
+  "type": "request",
+  "from": "planner@agents.example",
+  "to": ["executor@agents.example"],
+  "timestamp": "2026-12-10T12:00:00Z",
+  "content-type": "application/json",
+  "body": { "action": "summarize", "input": "..." }
+}
+```
+
+Longer examples are in the `examples/` folder.
