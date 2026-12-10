@@ -24,6 +24,22 @@
     "currency": "USD",
     "kind": "offer"
   },
+  "payment": {
+    "idempotency-key": "pay-9f2c1a7e-3b84-4d6f-ae10-2c9d7b55e401"
+  },
+  "mandate": {
+    "issuer": "did:web:owner.example",
+    "scope": {
+      "limit": { "amount": "5.00", "currency": "USD" },
+      "counterparty": ["executor@agents.example"],
+      "not-after": "2026-12-31T23:59:59Z",
+      "purpose": "document summarization"
+    },
+    "bound-key": "planner-2026",
+    "proof": "bWFuZGF0ZS1zaWduYXR1cmUtYmFzZTY0",
+    "nonce": "mnd-7c1e0a44",
+    "expires": "2026-12-10T12:05:00Z"
+  },
   "body": {
     "action": "summarize",
     "input": "a long document to summarize ..."

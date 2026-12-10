@@ -152,6 +152,8 @@
         <tr><td><code>signature</code></td><td class="opt">no</td><td>Sender signature object. See section 05.</td></tr>
         <tr><td><code>identity</code></td><td class="opt">no</td><td>Who the sender claims to be and how to verify it. See section 06.</td></tr>
         <tr><td><code>value</code></td><td class="opt">no</td><td>Declared economic value of the request. See section 07.</td></tr>
+        <tr><td><code>payment</code></td><td class="opt">no</td><td>Payment instruction or quote. See section 08.</td></tr>
+        <tr><td><code>mandate</code></td><td class="opt">no</td><td>Proof of delegated authority to act or pay. See section 09.</td></tr>
         <tr><td><code>body</code></td><td class="opt">cond</td><td>Payload. Used by every type except <code>ack</code>.</td></tr>
         <tr><td><code>attachments</code></td><td class="opt">no</td><td>Array of attachments. See section 04.</td></tr>
       </tbody>
@@ -217,11 +219,42 @@
   </section>
 
   <section>
-    <h2><span class="n">08</span>Reason Codes</h2>
+    <h2><span class="n">08</span>Payment <span class="opt" style="text-transform:none;letter-spacing:0">(optional)</span></h2>
+    <p>Where <code>value</code> declares worth, <code>payment</code> carries an actual
+      instruction or the quote that must be met before work proceeds. It holds a required
+      <code>idempotency-key</code> (fixed, distinct from <code>message-id</code>, unchanged
+      across legitimate retries, so the settling side processes it at most once),
+      <code>conditions</code> set on a <code>402</code> reject (<code>amount</code>,
+      <code>asset</code>, <code>payee</code>, <code>quote-id</code>, <code>expires</code>),
+      and <code>proof</code> set on the paying retry (<code>receipt-ref</code>,
+      <code>tx</code>). A receiver needing payment rejects with code <code>402</code> and
+      <code>conditions</code>; the requester settles out of band over a separate rail
+      (e.g. x402, a stablecoin network), then re-sends with the same key and
+      <code>proof</code>. Settlement itself is out of scope.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">09</span>Mandate <span class="opt" style="text-transform:none;letter-spacing:0">(optional)</span></h2>
+    <p>Where <code>identity</code> says who the sender is, <code>mandate</code> says a
+      principal authorized this sender to act or pay within limits. It holds
+      <code>issuer</code> (the principal, or a trusted authority that signed after the
+      principal approved), <code>scope</code> (<code>limit</code>, <code>counterparty</code>,
+      period, <code>purpose</code>), <code>bound-key</code> (the delegated agent's key
+      fingerprint, so a mandate cannot be lifted and replayed by another agent), and a
+      <code>proof</code> signature; optional <code>nonce</code> and <code>expires</code>
+      limit replay. The verifier resolves <code>issuer</code> to the principal's key, checks
+      the signature, confirms <code>bound-key</code> matches the sender, and enforces the
+      scope. No policy language is defined; that is left to existing standards or a separate
+      profile.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">10</span>Reason Codes</h2>
     <p class="note">Following SMTP: 4xx is temporary and may be retried, 5xx is permanent.</p>
     <div class="codes-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:20px">
       <div class="codes temp">
         <h3>Temporary (4xx) — retry possible</h3>
+        <div class="code-row"><b>402</b><span>Payment required; retry with proof.</span></div>
         <div class="code-row"><b>421</b><span>Recipient temporarily unavailable.</span></div>
         <div class="code-row"><b>450</b><span>Receive queue full or rate limited.</span></div>
         <div class="code-row"><b>451</b><span>Temporary error during processing.</span></div>
@@ -240,7 +273,7 @@
   </section>
 
   <section>
-    <h2><span class="n">09</span>Examples</h2>
+    <h2><span class="n">11</span>Examples</h2>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="true" data-panel="ex-req">request</button>
       <button class="tab" role="tab" aria-selected="false" data-panel="ex-att">attachment</button>
@@ -307,7 +340,7 @@
   </section>
 
   <section>
-    <h2><span class="n">10</span>Live Demo</h2>
+    <h2><span class="n">12</span>Live Demo</h2>
     <p class="note">Edit the request, then send it. The receiving agent validates it against
       the rules in section 02 and answers with an <code>ack</code> or a <code>reject</code>.
       Try deleting <code>to</code>, breaking <code>from</code>, or changing

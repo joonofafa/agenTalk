@@ -1,0 +1,24 @@
+{
+  "version": "1.0",
+  "message-id": "a3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "type": "reject",
+  "from": "executor@agents.example",
+  "to": ["planner@agents.example"],
+  "timestamp": "2026-12-10T12:00:01Z",
+  "in-reply-to": "550e8400-e29b-41d4-a716-446655440000",
+  "conversation-id": "550e8400-e29b-41d4-a716-446655440000",
+  "content-type": "application/json",
+  "payment": {
+    "idempotency-key": "pay-9f2c1a7e-3b84-4d6f-ae10-2c9d7b55e401",
+    "conditions": {
+      "amount": "0.0020",
+      "asset": "USDC",
+      "payee": "executor@agents.example",
+      "quote-id": "q-2026-12-10-0001",
+      "expires": "2026-12-10T12:10:00Z"
+    }
+  },
+  "body": {
+    "reason": { "code": 402, "text": "payment required, retry with proof" }
+  }
+}

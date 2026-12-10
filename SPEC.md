@@ -35,6 +35,8 @@ The protocol assumes asynchronous delivery through a message queue (MQ).
 | `signature` | No | Sender signature object. See section 6. |
 | `identity` | No | Who the sender claims to be and how to verify it. See section 7. |
 | `value` | No | Declared economic value of the request, from the requester. See section 8. |
+| `payment` | No | Payment instruction or quote: idempotency key, 402 conditions, proof. See section 9. |
+| `mandate` | No | Proof of delegated authority to act or pay on a principal's behalf. See section 10. |
 | `body` | Conditional | Payload. Used by every type except `ack`. |
 | `attachments` | No | Array of attachments. See section 5. |
 
@@ -48,7 +50,7 @@ Unknown keys are ignored by the receiver (forward compatibility).
 | `response` | A response to a `request`. `in-reply-to` required. |
 | `notification` | A one-way notice expecting no response. |
 | `ack` | Confirmation of successful receipt. `in-reply-to` required. |
-| `reject` | Receipt refused. `in-reply-to` and `reason` required (section 7). |
+| `reject` | Receipt refused. `in-reply-to` and `reason` required (section 11). |
 | `error` | Received but failed during processing. `in-reply-to` and `reason` required. |
 
 `reject` vs `error`: `reject` means the message was not accepted (bad address, policy
@@ -59,7 +61,7 @@ processing.
 
 - MQ is assumed to deliver at-least-once. The receiver deduplicates by `message-id`.
 - The sender learns of success via `ack` and of failure via `reject`/`error`.
-- A temporary failure (section 7, 4xx) may be retried; a permanent failure (5xx) is not
+- A temporary failure (section 11, 4xx) may be retried; a permanent failure (5xx) is not
   worth retrying.
 
 ## 5. Attachments (`attachments`)
@@ -126,7 +128,49 @@ scope for the core protocol; a payment profile may define binding semantics on t
 | `currency` | Yes | Unit of the amount (e.g. `USD`, `KRW`, `credits`, `tokens`). |
 | `kind` | No | `offer` (willing to pay), `budget` (spending cap), or `bid` (competitive). |
 
-## 9. Reject / Error Reason Codes
+## 9. Payment (`payment`, optional)
+
+`value` declares what a request is worth. `payment` carries an actual payment instruction
+or the quote that must be satisfied before work proceeds. Settlement itself is out of
+scope: the money moves over a separate rail (e.g. x402, a stablecoin network), and this
+block only names the key, the conditions, and the proof that tie a message to it.
+
+| Key | Required | Description |
+|-----|----------|-------------|
+| `idempotency-key` | Yes | Fixed key for this payment, distinct from `message-id` and unchanged across legitimate retries. The settling side processes a given key at most once. |
+| `conditions` | No | Set on a `402` reject: what the payer must satisfy. |
+| `proof` | No | Set on the paying retry: evidence that payment was made. |
+
+`conditions`: `amount` (decimal string), `asset` (e.g. `USDC`, `USD`), `payee`,
+`quote-id`, `expires` (date-time). `proof`: `receipt-ref`, `tx` (e.g. a transaction
+hash). Use `in-reply-to` to bind the payment to the request it answers.
+
+Flow: a receiver that needs payment answers a `request` with a `reject` carrying reason
+code `402` and `payment.conditions`. The requester settles out of band, then re-sends the
+request with the same `idempotency-key` and `payment.proof`.
+
+## 10. Mandate (`mandate`, optional)
+
+`identity` says who the sender is. `mandate` says a principal authorized this sender to
+act, or to pay, within stated limits. The block carries the proof and defines only the
+verification chain; it deliberately defines no policy language, deferring that to existing
+standards (e.g. verifiable credentials) or a separate profile.
+
+| Key | Required | Description |
+|-----|----------|-------------|
+| `issuer` | Yes | Who issued and signed the mandate: the principal directly, or a trusted authority that signed after the principal approved. |
+| `scope` | Yes | The delegated bounds. See below. |
+| `bound-key` | Yes | Key fingerprint of the delegated agent, so a mandate cannot be lifted and replayed by another agent. The verifier confirms this matches `signature.key-id`. |
+| `proof` | Yes | The issuer's signature over the mandate (Base64). |
+| `nonce` | No | One-time identifier, so a single authorization cannot be reused. |
+| `expires` | No | Short validity window. Combined with `nonce`, limits replay. |
+
+`scope`: `limit` (`amount` + `currency` cap), `counterparty` (allowed recipients),
+`not-before` / `not-after` (period), `purpose`. The verifier resolves `issuer` to the
+principal's trusted key, checks the signature over the mandate, confirms `bound-key`
+matches the sender's signing key, and enforces `scope` against the request.
+
+## 11. Reject / Error Reason Codes
 
 The split follows SMTP's 4xx (temporary, retry possible) and 5xx (permanent, retry
 pointless). A `reject` or `error` message carries a `reason` object with a code and
@@ -140,6 +184,7 @@ text.
 
 | Code | Meaning |
 |------|---------|
+| 402 | Payment required. Conditions are in `payment.conditions`; retry with `payment.proof`. |
 | 421 | Recipient temporarily unavailable. |
 | 450 | Receive queue full or rate limited. |
 | 451 | Temporary error during processing. |
@@ -156,7 +201,7 @@ text.
 | 554 | Signature verification failed or security refusal. |
 | 555 | Unsupported `content-type` or protocol version. |
 
-## 10. Minimal Example
+## 12. Minimal Example
 
 ```json
 {
