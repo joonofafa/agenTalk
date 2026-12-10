@@ -15,6 +15,15 @@
     "key-id": "planner-2026",
     "value": "c2lnbmF0dXJlLWJ5dGVzLWJhc2U2NA=="
   },
+  "identity": {
+    "claim": "did:web:planner.agents.example",
+    "method": "did-web"
+  },
+  "value": {
+    "amount": "0.0020",
+    "currency": "USD",
+    "kind": "offer"
+  },
   "body": {
     "action": "summarize",
     "input": "a long document to summarize ..."

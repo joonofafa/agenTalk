@@ -39,6 +39,26 @@
         "value": { "type": "string", "minLength": 1 }
       }
     },
+    "identity": {
+      "type": "object",
+      "required": ["claim", "method"],
+      "additionalProperties": false,
+      "properties": {
+        "claim": { "type": "string", "minLength": 1 },
+        "method": { "type": "string", "minLength": 1 },
+        "token": { "type": "string", "minLength": 1 }
+      }
+    },
+    "value": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "amount": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+        "currency": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["offer", "budget", "bid"] }
+      }
+    },
     "body": {},
     "attachments": {
       "type": "array",

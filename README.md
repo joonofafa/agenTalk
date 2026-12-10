@@ -2,6 +2,8 @@
 
 **An email-grounded, queue-friendly JSON protocol for agent-to-agent messaging.**
 
+![agents exchanging messages, from 1:1 to n:m](assets/agentalk-exchange.gif)
+
 - **Grounded in SMTP.** Addressing (`from`/`to`/`cc`) and correlation
   (`in-reply-to`/`conversation-id`) reuse email's proven concepts.
 - **Built for message queues.** At-least-once delivery, dedup by `message-id`, and

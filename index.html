@@ -150,6 +150,8 @@
         <tr><td><code>content-type</code></td><td class="req">yes</td><td>How to interpret <code>body</code>.</td></tr>
         <tr><td><code>priority</code></td><td class="opt">no</td><td><code>low</code> / <code>normal</code> / <code>high</code>.</td></tr>
         <tr><td><code>signature</code></td><td class="opt">no</td><td>Sender signature object. See section 05.</td></tr>
+        <tr><td><code>identity</code></td><td class="opt">no</td><td>Who the sender claims to be and how to verify it. See section 06.</td></tr>
+        <tr><td><code>value</code></td><td class="opt">no</td><td>Declared economic value of the request. See section 07.</td></tr>
         <tr><td><code>body</code></td><td class="opt">cond</td><td>Payload. Used by every type except <code>ack</code>.</td></tr>
         <tr><td><code>attachments</code></td><td class="opt">no</td><td>Array of attachments. See section 04.</td></tr>
       </tbody>
@@ -192,7 +194,30 @@
   </section>
 
   <section>
-    <h2><span class="n">06</span>Reason Codes</h2>
+    <h2><span class="n">06</span>Identity <span class="opt" style="text-transform:none;letter-spacing:0">(optional)</span></h2>
+    <p>A signature proves a message was signed by the holder of <code>key-id</code>, not who
+      that holder is. Since messages travel through a queue, the receiver cannot run a live
+      handshake, so the sender states its identity and how to check it. The object holds
+      <code>claim</code> (who the sender is, e.g. a DID or URI), <code>method</code> (how to
+      resolve and verify the claim, e.g. <code>did-web</code>, <code>x509</code>,
+      <code>jwks-url</code>), and an optional <code>token</code> (a third-party attestation).
+      The receiver resolves the claim, confirms the key matches <code>signature.key-id</code>,
+      then verifies the signature. Unverifiable identity is rejected with code
+      <code>554</code>.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">07</span>Request Value <span class="opt" style="text-transform:none;letter-spacing:0">(optional)</span></h2>
+    <p>A requester can declare what a request is worth to it, so the receiver can price,
+      prioritize, or bid on work. The object holds <code>amount</code> (a decimal string, to
+      avoid floating-point error), <code>currency</code> (e.g. <code>USD</code>,
+      <code>credits</code>), and an optional <code>kind</code>: <code>offer</code>,
+      <code>budget</code>, or <code>bid</code>. The figure is declared and non-binding.
+      Settlement is out of scope for the core; a payment profile may build on it.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">08</span>Reason Codes</h2>
     <p class="note">Following SMTP: 4xx is temporary and may be retried, 5xx is permanent.</p>
     <div class="codes-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:20px">
       <div class="codes temp">
@@ -215,7 +240,7 @@
   </section>
 
   <section>
-    <h2><span class="n">07</span>Examples</h2>
+    <h2><span class="n">09</span>Examples</h2>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="true" data-panel="ex-req">request</button>
       <button class="tab" role="tab" aria-selected="false" data-panel="ex-att">attachment</button>
@@ -282,7 +307,7 @@
   </section>
 
   <section>
-    <h2><span class="n">08</span>Live Demo</h2>
+    <h2><span class="n">10</span>Live Demo</h2>
     <p class="note">Edit the request, then send it. The receiving agent validates it against
       the rules in section 02 and answers with an <code>ack</code> or a <code>reject</code>.
       Try deleting <code>to</code>, breaking <code>from</code>, or changing

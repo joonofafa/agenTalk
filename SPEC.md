@@ -33,6 +33,8 @@ The protocol assumes asynchronous delivery through a message queue (MQ).
 | `content-type` | Yes | How to interpret `body`. E.g. `application/json`, `text/plain`. |
 | `priority` | No | `low` \| `normal` \| `high`. Default `normal`. |
 | `signature` | No | Sender signature object. See section 6. |
+| `identity` | No | Who the sender claims to be and how to verify it. See section 7. |
+| `value` | No | Declared economic value of the request, from the requester. See section 8. |
 | `body` | Conditional | Payload. Used by every type except `ack`. |
 | `attachments` | No | Array of attachments. See section 5. |
 
@@ -94,7 +96,37 @@ The signing target is the canonicalized JSON of the whole message excluding
 Scheme, RFC 8785, is the proposed candidate). If a signature is present and fails
 verification, the receiver rejects with code `554`.
 
-## 7. Reject / Error Reason Codes
+## 7. Identity (`identity`, optional)
+
+A `signature` proves a message was signed by the holder of `key-id`. It does not say who
+that holder is. Because messages travel through a queue, the receiver cannot run a live
+handshake, so the sender states its identity in the message and tells the receiver how to
+check it.
+
+| Key | Required | Description |
+|-----|----------|-------------|
+| `claim` | Yes | Who the sender claims to be (e.g. a DID, URI, or address). |
+| `method` | Yes | How to verify and resolve `claim` to a trusted key. |
+| `token` | No | A third-party attestation of the claim (e.g. a JWT or verifiable credential). |
+
+`method` is an extensible string. Known values: `did-web`, `did-key`, `x509`,
+`jwks-url`, `oauth-introspect`. The receiver resolves `claim` by `method` to obtain the
+trusted public key, confirms that key matches `signature.key-id`, then verifies the
+signature. Identity that cannot be verified is rejected with code `554`.
+
+## 8. Request Value (`value`, optional)
+
+A requester may declare what a request is worth to it, so the receiver can price,
+prioritize, or bid on work. This is a declared, non-binding figure. Settlement is out of
+scope for the core protocol; a payment profile may define binding semantics on top of it.
+
+| Key | Required | Description |
+|-----|----------|-------------|
+| `amount` | Yes | Decimal amount as a string, to avoid floating-point error (e.g. `"0.0020"`). |
+| `currency` | Yes | Unit of the amount (e.g. `USD`, `KRW`, `credits`, `tokens`). |
+| `kind` | No | `offer` (willing to pay), `budget` (spending cap), or `bid` (competitive). |
+
+## 9. Reject / Error Reason Codes
 
 The split follows SMTP's 4xx (temporary, retry possible) and 5xx (permanent, retry
 pointless). A `reject` or `error` message carries a `reason` object with a code and
@@ -124,7 +156,7 @@ text.
 | 554 | Signature verification failed or security refusal. |
 | 555 | Unsupported `content-type` or protocol version. |
 
-## 8. Minimal Example
+## 10. Minimal Example
 
 ```json
 {
