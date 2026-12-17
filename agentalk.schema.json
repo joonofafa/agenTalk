@@ -6,7 +6,7 @@
   "required": ["version", "message-id", "type", "from", "to", "timestamp", "content-type"],
   "additionalProperties": true,
   "properties": {
-    "version": { "type": "string", "const": "1.0" },
+    "version": { "type": "string", "enum": ["1.0", "1.1"] },
     "message-id": { "type": "string", "minLength": 1 },
     "type": {
       "type": "string",

@@ -1,8 +1,13 @@
-# agenTalk Protocol Specification v1.0
+# agenTalk Protocol Specification v1.1
 
 A message-exchange specification for agent-to-agent conversation. JSON is the wire
 format; the addressing scheme and correlation concepts are grounded in email (SMTP).
-The protocol assumes asynchronous delivery through a message queue (MQ).
+The protocol assumes asynchronous delivery through a message queue (MQ); a transport
+binding profile may map it onto other transports (see `profiles/`).
+
+v1.1 is backward compatible with v1.0: it adds no envelope fields and changes no
+semantics. Its one normative change is that the signature canonicalization rule, deferred
+in v1.0, is now fixed (section 6).
 
 ## 1. Principles
 
@@ -19,7 +24,7 @@ The protocol assumes asynchronous delivery through a message queue (MQ).
 
 | Key | Required | Description |
 |-----|----------|-------------|
-| `version` | Yes | Protocol version. This spec is `"1.0"`. |
+| `version` | Yes | Protocol version. Accepts `"1.0"` or `"1.1"`; `"1.1"` declares conformance to the finalized signature rule (section 6). |
 | `message-id` | Yes | Globally unique key. UUID v4 recommended. Basis for deduplication. |
 | `type` | Yes | Message type. See section 3. |
 | `from` | Yes | Sender address, SMTP form (`agent@domain`). |
@@ -89,14 +94,30 @@ against spoofing.
 
 | Key | Description |
 |-----|-------------|
-| `algorithm` | Signature algorithm (e.g. `ed25519`). |
-| `key-id` | Identifier of the sender public key used to verify. |
-| `value` | Signature value (Base64). |
+| `algorithm` | Signature algorithm token. See the registry below. |
+| `key-id` | Identifier the sender's `identity.method` resolves to the public key used to verify. |
+| `value` | Signature value, standard Base64 (RFC 4648 §4, padded). |
 
-The signing target is the canonicalized JSON of the whole message excluding
-`signature`. The exact canonicalization rule is fixed in v1.1 (JSON Canonicalization
-Scheme, RFC 8785, is the proposed candidate). If a signature is present and fails
-verification, the receiver rejects with code `554`.
+**Signing input.** Remove the entire `signature` member from the message, canonicalize
+the remaining JSON object with the JSON Canonicalization Scheme (RFC 8785, JCS), and take
+the resulting UTF-8 byte string. That byte string is the input to `algorithm`. (This rule
+was deferred in v1.0 and is fixed here in v1.1.)
+
+**`algorithm` registry.** A lowercase token. v1.1 defines `ed25519` (Ed25519 per RFC 8032,
+PureEdDSA, no pre-hash; `value` is the 64-byte signature). Other algorithms may be added
+to the registry without a breaking change.
+
+**`key-id`.** An opaque string that the sender's `identity.method` resolves to a public
+key. When `identity.method` is `jwks-url`, `key-id` MUST equal the `kid` of the matching
+JWK in the resolved JWKS. When no external registry defines a `kid`, use the RFC 7638 JWK
+Thumbprint (SHA-256, base64url, unpadded) of the public key.
+
+The verifier confirms `key-id` resolves (via `identity`, section 7) to a trusted key, then
+verifies `value` over the signing input. If a signature is present and fails verification,
+the receiver rejects with code `554`.
+
+A reproducible cross-implementation test vector is in `examples/signing-vector.json` and
+`examples/signing-vector.md`.
 
 ## 7. Identity (`identity`, optional)
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>agenTalk Protocol v1.0</title>
+<title>agenTalk Protocol v1.1</title>
 <style>
   :root {
     --bg: #fbfbf9;
@@ -119,7 +119,7 @@
     <p class="lede">A JSON message-exchange protocol for conversation between agents.
       Addressing and correlation are grounded in email (SMTP); delivery assumes an
       asynchronous message queue.</p>
-    <span class="version-pill">Specification v1.0</span>
+    <span class="version-pill">Specification v1.1</span>
   </header>
 
   <section>
@@ -136,7 +136,7 @@
     <table>
       <thead><tr><th>Key</th><th>Req</th><th>Description</th></tr></thead>
       <tbody>
-        <tr><td><code>version</code></td><td class="req">yes</td><td>Protocol version. This spec is <code>"1.0"</code>.</td></tr>
+        <tr><td><code>version</code></td><td class="req">yes</td><td>Protocol version. Accepts <code>"1.0"</code> or <code>"1.1"</code>; <code>"1.1"</code> declares conformance to the finalized signature rule.</td></tr>
         <tr><td><code>message-id</code></td><td class="req">yes</td><td>Globally unique key. UUID v4 recommended. Basis for deduplication.</td></tr>
         <tr><td><code>type</code></td><td class="req">yes</td><td>Message type. See section 03.</td></tr>
         <tr><td><code>from</code></td><td class="req">yes</td><td>Sender address, SMTP form (<code>agent@domain</code>).</td></tr>
@@ -189,10 +189,12 @@
     <h2><span class="n">05</span>Signature <span class="opt" style="text-transform:none;letter-spacing:0">(optional)</span></h2>
     <p>Guards the envelope and body against tampering and the sender against spoofing. The
       object holds <code>algorithm</code> (e.g. <code>ed25519</code>), <code>key-id</code>,
-      and a Base64 <code>value</code>. The signing target is the canonicalized JSON of the
-      whole message excluding <code>signature</code>; the exact rule is fixed in v1.1
-      (RFC 8785 is the proposed candidate). A present-but-invalid signature is rejected
-      with code <code>554</code>.</p>
+      and a Base64 <code>value</code>. The signing input is the message with the
+      <code>signature</code> member removed, canonicalized with RFC 8785 (JCS); v1.1 fixes
+      this rule. <code>key-id</code> resolves through <code>identity</code> (for
+      <code>jwks-url</code>, it is the JWKS <code>kid</code>). A present-but-invalid
+      signature is rejected with code <code>554</code>. A reproducible test vector is in
+      <code>examples/signing-vector.json</code>.</p>
   </section>
 
   <section>
@@ -368,7 +370,7 @@
   </section>
 
   <footer>
-    <p>agenTalk v1.0 — full specification in <code>SPEC.md</code>, runnable examples in
+    <p>agenTalk v1.1 — full specification in <code>SPEC.md</code>, runnable examples in
       <code>examples/</code>. Open protocol.</p>
   </footer>
 
@@ -399,7 +401,7 @@
     for (var i = 0; i < REQUIRED.length; i++) {
       if (!(REQUIRED[i] in m)) return { code: 553, text: "missing required field: " + REQUIRED[i] };
     }
-    if (m.version !== "1.0") return { code: 555, text: "unsupported protocol version: " + m.version };
+    if (m.version !== "1.0" && m.version !== "1.1") return { code: 555, text: "unsupported protocol version: " + m.version };
     if (TYPES.indexOf(m.type) === -1) return { code: 555, text: "unknown type: " + m.type };
     if (typeof m.from !== "string" || !ADDR.test(m.from)) return { code: 553, text: "malformed sender address" };
     if (!Array.isArray(m.to) || m.to.length === 0) return { code: 550, text: "no recipient" };

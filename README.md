@@ -58,8 +58,10 @@ node sdk/js/validate.js examples/request.json
 
 ## Status
 
-v1.0. The signature canonicalization rule is deferred to v1.1 (RFC 8785 is the proposed
-candidate). Feedback and implementations in other languages are welcome.
+v1.1. The signature canonicalization rule is now fixed to RFC 8785 (JCS); see SPEC
+section 6 and the test vector in `examples/signing-vector.json`. v1.1 is backward
+compatible with v1.0. A Poppy connection profile is in `profiles/poppy.md`. Feedback and
+implementations in other languages are welcome.
 
 ## License
 

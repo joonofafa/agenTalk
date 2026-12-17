@@ -1,0 +1,24 @@
+{
+  "version": "1.1",
+  "message-id": "a1b2c3d4-e5f6-4a1b-8c2d-0e1f2a3b4c5d",
+  "type": "request",
+  "from": "planner@agents.example",
+  "to": [
+    "executor@agents.example"
+  ],
+  "timestamp": "2026-12-17T00:00:00Z",
+  "content-type": "application/json",
+  "identity": {
+    "claim": "https://agents.example/clients/planner",
+    "method": "jwks-url"
+  },
+  "body": {
+    "action": "summarize",
+    "input": "hello"
+  },
+  "signature": {
+    "algorithm": "ed25519",
+    "key-id": "haowjLRAzyM9y9EOEZhMi8r7-Nup8vLtGxFagdVI53I",
+    "value": "2UpeOLUzM9jH9nfcXlkypL8nDJ88lnGbamLCl84O4vXsMOvZJFWIcVdqdjdbori8m1xf+ZDXbYu+EVoK+QxNDg=="
+  }
+}
