@@ -1,7 +1,9 @@
 # agenTalk ↔ Poppy Connection Profile
 
-A binding of agenTalk onto a [Poppy](https://poppy.dev) (Personal Agent Protocol)
-deployment. Poppy 1.0 defines one conversation type (`poppy`, synchronous HTTPS JSON). This
+A binding of agenTalk onto a Poppy (Personal Agent Protocol) deployment — see the
+[Poppy 1.0 spec](https://personalagentprotocol.org/docs/1.0/spec) and
+[roadmap](https://personalagentprotocol.org/docs/roadmap).
+Poppy 1.0 defines one conversation type (`poppy`, synchronous HTTPS JSON). This
 profile adds `agentalk` as a second, interoperable protocol entry so two agents can also
 exchange agenTalk envelopes — gaining agenTalk's reason-code contract, `mandate` delegation,
 and asynchronous (late-reply) semantics — over the same HTTPS transport Poppy already uses.
@@ -78,10 +80,17 @@ per SPEC section 11.
 ### 2.3 Late replies (asynchronous result)
 
 When a result cannot be produced within the request, the server answers the POST with
-`202` + an `ack` immediately, then delivers the eventual `response` later over Poppy's own
-event channel (its `GET` events / push). The late `response` sets `in-reply-to` to the
-request's `message-id` and reuses `conversation-id`, so the caller correlates it. This is
-agenTalk's native asynchronous model mapped onto Poppy push.
+`202` + an `ack` immediately. The eventual `response` is then delivered by a path available
+today:
+
+- **Caller polls.** The caller re-requests status by `conversation-id` and receives the
+  `response` once ready.
+- **Callback to the caller's endpoint.** The caller advertises its own `agentalk` endpoint
+  (section 1); the server POSTs the `response` there when ready.
+
+Either way the late `response` sets `in-reply-to` to the request's `message-id` and reuses
+`conversation-id`, so the caller correlates it. Poppy push notifications are a roadmap item
+and not yet available; when they ship they become a third carrier for the same `response`.
 
 ## 3. Identity
 
@@ -154,15 +163,19 @@ verification chain only; it carries no issuer-internal policy language.
 
 ## 5. How this fills Poppy roadmap gaps
 
-Poppy 1.0 lists Mandates, signed user approval, and late (push) replies as not-yet-started.
-This profile supplies all three from existing agenTalk machinery:
+Poppy 1.0 lists Mandates, signed user approval, and late replies as not-yet-started. This
+profile supplies all three from existing agenTalk machinery:
 
 - **Mandates** → the `mandate` block (section 4): issuer, scope with a spending limit,
   key-bound proof, one-time nonce, short expiry — a defined verification chain (SPEC
   section 10).
-- **Signed user approval** → `mandate.proof` is the issuer's JWS (the signed approval);
-  combined with `identity.token` and the envelope `signature`, it is bound to the exact
-  message, not just to a session.
+- **Signed approval** → `mandate.proof` is an issuer-attested approval: the issuer signs
+  after confirming the user's approval (e.g. authentication on the user's device), per the
+  `issuer` definition in SPEC section 10. This is a different layer from Poppy's planned
+  user-device-key signing, where the user's own device key signs the terms; the two are
+  complementary and can be used together (the user's device signature carried alongside, or
+  attested into, the issuer's mandate).
 - **Late replies (hours later)** → the asynchronous reply path (section 2.3): acknowledge
-  now, deliver the `response` later over Poppy push, correlated by `in-reply-to` and
-  `conversation-id`.
+  now, then deliver the `response` by caller polling or a callback to the caller's endpoint,
+  correlated by `in-reply-to` and `conversation-id`. Poppy push, once it ships, is an
+  additional carrier.

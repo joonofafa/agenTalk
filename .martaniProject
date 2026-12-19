@@ -1,0 +1,9 @@
+{
+  "name": "agenTalk \uD504\uB85C\uD1A0\uCF5C",
+  "description": "\uC774\uBA54\uC77C \uAE30\uBC18\u00B7\uD050 \uCE5C\uD654\uC801\uC778 \uC5D0\uC774\uC804\uD2B8 \uAC04 JSON \uBA54\uC2DC\uC9D5 \uD504\uB85C\uD1A0\uCF5C \uBA85\uC138\uC640 \uCC38\uC870 \uAD6C\uD604",
+  "alwaysActive": true,
+  "peerAllow": true,
+  "useAdvisor": true,
+  "useCoding": true,
+  "useScheduler": true
+}
